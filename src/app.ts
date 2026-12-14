@@ -42,9 +42,12 @@ app.get("/test-pr", async (req, res) => {
         );
 
         res.json(data);
-    } catch (error) {
+        } catch (error) {
+        console.error("GITHUB PR FETCH ERROR:", error);
+
         res.status(500).json({
-            error: "Failed to fetch pull request"
+            error: "Failed to fetch pull request",
+            details: error instanceof Error ? error.message : String(error)
         });
     }
 });
