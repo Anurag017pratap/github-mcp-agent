@@ -365,3 +365,11 @@ Instead of simply generating text, the system retrieves real GitHub data, select
 GitHub: https://github.com/Anurag017pratap
 
 Project Repository: https://github.com/Anurag017pratap/github-mcp-agent
+
+## Screenshots + Demo
+
+### MCP Inspector – Remote MCP Server
+
+All three MCP tools are successfully connected and tested using MCP Inspector.
+
+![MCP Inspector Tools](screenshots/mcp-tools.png)
