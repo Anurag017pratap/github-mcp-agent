@@ -1,131 +1,166 @@
-# GitHub MCP Agent
+# GitHub MCP Agent – Agentic AI Pull Request Review System
 
-An Agentic AI-powered GitHub Pull Request review system built with TypeScript, Node.js, MCP, GitHub API, and Google Gemini.
+An Agentic AI-powered GitHub Pull Request analysis system built using **TypeScript, Node.js, Model Context Protocol (MCP), GitHub REST API, and Google Gemini**.
 
-This project allows users to interact with GitHub Pull Requests using natural-language requests. The AI agent understands the user's request, selects the appropriate MCP tool, retrieves Pull Request data from GitHub, and generates an AI-powered analysis.
+The system retrieves GitHub Pull Request information, analyzes changed files, and generates AI-powered summaries, code reviews, and security reviews.
 
----
+It supports both a local MCP server and a remotely deployed Streamable HTTP MCP server.
 
 ## Features
 
-- Natural-language GitHub Pull Request requests
-- AI-based MCP tool selection
-- Pull Request summarization
-- AI-powered code review
-- Security review
-- GitHub Pull Request data retrieval
-- Changed-file and code-diff analysis
-- Google Gemini integration
-- MCP Client and MCP Server architecture
-- Automatic retry for temporary Gemini API errors
-- Dynamic repository owner, repository name, and Pull Request number
-- TypeScript-based backend
-- Environment variable based secret management
+- **Pull Request Summarization:** Generate AI-powered summaries of GitHub Pull Requests.
+- **AI Code Review:** Analyze code for possible bugs, code quality issues, edge cases, and performance concerns.
+- **Security Review:** Identify potential security risks, including input validation issues, injection risks, and sensitive information exposure.
+- **GitHub API Integration:** Retrieve Pull Request details and changed files using Octokit.
+- **Agentic AI Workflow:** Use Gemini to understand requests and select appropriate MCP tools.
+- **Remote MCP Server:** Connect to the deployed MCP server over Streamable HTTP.
+- **Local MCP Server:** Run the MCP server locally using standard input/output (stdio).
+- **API Key Authentication:** Protect the remote MCP endpoint using bearer-token authentication.
+- **Environment-Based Configuration:** Keep API keys and credentials outside source code.
 
----
+## Tech Stack
+
+| Technology | Purpose |
+|---|---|
+| TypeScript | Backend development |
+| Node.js | Runtime environment |
+| Express.js | REST API and HTTP server |
+| Model Context Protocol (MCP) | AI-tool communication |
+| Google Gemini | AI analysis and tool selection |
+| GitHub REST API | Pull Request data retrieval |
+| Octokit | GitHub API integration |
+| Zod | Input validation |
+| dotenv | Environment configuration |
+| Render | Cloud deployment |
+| MCP Inspector | MCP server testing |
 
 ## Architecture
 
 ```text
-User
-  |
-  v
-MCP Client
-  |
-  v
-Google Gemini
-  |
-  | Select appropriate MCP tool
-  v
-MCP Server
-  |
-  +-------------------+
-  |        |          |
-  v        v          v
-summarize  review   security
-   |         |          |
-   +---------+----------+
-             |
-             v
-       GitHub API
-             |
-             v
-      Pull Request Data
-             |
-             v
-       Google Gemini
-             |
-             v
-        AI Analysis
-             |
-             v
-           User
+                 User
+                   |
+                   v
+              MCP Client
+                   |
+                   v
+              Google Gemini
+                   |
+          Selects suitable tool
+                   |
+                   v
+                MCP Server
+                   |
+        +----------+----------+
+        |          |          |
+        v          v          v
+   summarize_pr  review_pr  security_review
+        |          |          |
+        +----------+----------+
+                   |
+                   v
+               Octokit
+                   |
+                   v
+               GitHub API
+                   |
+                   v
+          Pull Request Data
+          Changed Files / Diffs
+                   |
+                   v
+              Google Gemini
+                   |
+                   v
+             AI Analysis
+                   |
+                   v
+                 User
+```
 
-MCP Tools
-1. summarize_pr
+### Deployment Architecture
 
-Summarizes a GitHub Pull Request.
+```text
+          MCP Inspector / MCP Client
+                     |
+                     | HTTPS
+                     | Bearer API Key
+                     v
+              Render Web Service
+                     |
+                     v
+                 /mcp
+                     |
+                     v
+             Remote MCP Server
+                     |
+          +----------+----------+
+          |          |          |
+          v          v          v
+       Summary    Code Review  Security
+          |          |          |
+          +----------+----------+
+                     |
+                     v
+                GitHub API
+                     |
+                     v
+                 Gemini AI
+```
 
-It provides information about:
+## MCP Tools
 
-What was changed
-Files changed
-Main purpose of the change
-Overall summary
-2. review_pr
+### 1. `summarize_pr`
+
+Generates an AI-powered summary of a GitHub Pull Request.
+
+It analyzes:
+- Main purpose of the Pull Request
+- Changes introduced
+- Files modified
+- Overall summary
+
+### 2. `review_pr`
 
 Performs an AI-powered code review.
 
 It analyzes:
+- Possible bugs
+- Code quality issues
+- Edge cases
+- Performance concerns
+- Suggested improvements
 
-Possible bugs
-Code quality
-Edge cases
-Performance concerns
-Suggested improvements
+### 3. `security_review`
 
-3. security_review
+Performs a security-focused Pull Request analysis.
 
-Performs a security-focused Pull Request review.
+It checks for potential issues such as:
+- Hardcoded secrets
+- Authentication and authorization issues
+- Input validation problems
+- Injection vulnerabilities
+- Sensitive information exposure
+- Unsafe API usage
 
-It checks for:
+*Note: AI-generated review findings are suggestions and should be manually verified before taking action.*
 
-Hardcoded secrets
-Authentication issues
-Authorization issues
-Input validation problems
-Injection vulnerabilities
-Sensitive information exposure
-Unsafe API usage
-Other potential security risks
+## Project Structure
 
-Tech Stack
-TypeScript
-Node.js
-Express.js
-Model Context Protocol (MCP)
-Google Gemini
-GitHub REST API
-Octokit
-Zod
-dotenv
-tsx
-ts-node-dev
-
-Project Structure
-github-mcp-agent
+```text
+github-mcp-agent/
 │
-├── src
-│   ├── ai
+├── src/
+│   ├── ai/
 │   │   └── ai.service.ts
 │   │
-│   ├── config
+│   ├── config/
 │   │   └── github.ts
 │   │
-│   ├── mcp
+│   ├── mcp/
+│   │   ├── createServer.ts
 │   │   └── server.ts
 │   │
-│   ├── service
+│   ├── service/
 │   │   └── github.service.ts
 │   │
 │   ├── app.ts
@@ -137,174 +172,196 @@ github-mcp-agent
 ├── package-lock.json
 ├── tsconfig.json
 └── README.md
+```
 
-How It Works
+## How It Works
 
-The application follows an agentic workflow.
+1. The user provides a GitHub Pull Request request.
+2. Gemini understands the request and determines the appropriate operation.
+3. The MCP client calls the relevant MCP tool.
+4. The MCP server retrieves Pull Request details and changed files through the GitHub API.
+5. The retrieved information is sent to Gemini for analysis.
+6. The AI-generated summary, code review, or security review is returned to the user.
 
-Step 1: User Request
+## Getting Started
 
-The user enters a natural-language request.
+### Prerequisites
 
-Example:
+- Node.js
+- npm
+- Git
+- GitHub Personal Access Token
+- Google Gemini API Key
 
-Review PR 1 of Anurag017pratap/github-mcp-agent
-Step 2: Gemini Understands the Request
+### 1. Clone the Repository
 
-Gemini analyzes the request and selects the appropriate MCP tool.
-
-For example:
-
-review_pr
-Step 3: MCP Client Calls the Tool
-
-The MCP Client sends the selected tool and Pull Request details to the MCP Server.
-
-Step 4: MCP Server Retrieves GitHub Data
-
-The MCP Server uses the GitHub API through Octokit to retrieve:
-
-Pull Request information
-Changed files
-Code patches
-Step 5: AI Analysis
-
-The Pull Request data is sent to Gemini with a task-specific prompt.
-
-Step 6: Result
-
-The generated summary, code review, or security review is returned to the user.
-
-Installation
-
-Clone the repository:
-
+```bash
 git clone https://github.com/Anurag017pratap/github-mcp-agent.git
+```
 
-Move into the project:
+### 2. Navigate to the Project
 
+```bash
 cd github-mcp-agent
+```
 
-Install dependencies:
+### 3. Install Dependencies
 
+```bash
 npm install
-Environment Variables
+```
 
-Create a .env file in the project root.
+### 4. Configure Environment Variables
 
+Create a `.env` file in the root directory.
+
+```env
 GITHUB_TOKEN=your_github_token
 GEMINI_API_KEY=your_gemini_api_key
-GEMINI_MODEL=gemini-3.1-flash-lite
+MCP_API_KEY=your_secure_mcp_api_key
+GEMINI_MODEL=your_configured_gemini_model
+```
 
-Never commit your real .env file or API keys to GitHub.
+Replace the placeholder values with your own credentials and configured Gemini model.
 
-A .env.example file is included as a template.
+**Important:** Never upload your real `.env` file or API keys to GitHub.
 
-Run the Application
+### 5. Build the Project
 
-Start the development server:
-
-npm run dev
-
-Build the TypeScript project:
-
+```bash
 npm run build
+```
 
-Start the compiled application:
+### 6. Start the Application
 
+```bash
 npm start
-Run the Agent
+```
 
-Start the MCP client:
+For development:
 
-npx tsx src/client.ts
+```bash
+npm run dev
+```
 
-The application will display the available MCP tools:
+## Running the Local MCP Server
 
-Available tools:
-- summarize_pr
-- review_pr
-- security_review
-
-Then enter a request.
-
-Example Requests
-Code Review
-Review PR 1 of Anurag017pratap/github-mcp-agent
-
-The agent selects:
-
-review_pr
-Pull Request Summary
-Summarize PR 1 of Anurag017pratap/github-mcp-agent
-
-The agent selects:
-
-summarize_pr
-Security Review
-Security review PR 1 of Anurag017pratap/github-mcp-agent
-
-The agent selects:
-
-security_review
-MCP Inspector
-
-The MCP server can also be tested using MCP Inspector.
+The project supports a local MCP server using stdio transport.
 
 Run:
 
-npx @modelcontextprotocol/inspector npx tsx src/mcp/server.ts
+```bash
+npx tsx src/mcp/server.ts
+```
 
-The Inspector can be used to view and test the available MCP tools.
+The MCP server starts and makes the three tools available to a compatible MCP client.
 
-Error Handling
+## Remote MCP Server
 
-The Gemini integration includes automatic retry handling for temporary 503 API errors.
+The project also supports a remotely deployed MCP server using **Streamable HTTP transport**.
 
-If Gemini is temporarily unavailable, the client retries the request before returning an error.
+**Deployed MCP Endpoint:**
 
-Security
+```text
+https://github-mcp-agent-1gv9.onrender.com/mcp
+```
 
-Sensitive credentials are stored in environment variables.
+The remote endpoint uses bearer-token authentication.
 
-The following files and directories are excluded from Git:
+### Connect Using MCP Inspector
 
-.env
-node_modules
-dist
+1. Start MCP Inspector:
 
-Never expose:
+```bash
+npx @modelcontextprotocol/inspector
+```
 
-GitHub access tokens
-Gemini API keys
-Other private credentials
-Future Improvements
+2. Add a server manually.
+3. Configure the following:
 
-Possible future improvements include:
+| Setting | Value |
+|---|---|
+| Server ID | github-mcp-agent-remote |
+| Transport | Streamable HTTP |
+| URL | https://github-mcp-agent-1gv9.onrender.com/mcp |
 
-GitHub webhook integration
-Automatic Pull Request comments
-Automatic review suggestions
-Multi-agent review workflows
-Test generation
-Pull Request quality scoring
-CI/CD integration
-Support for multiple AI providers
-More advanced repository analysis
-Project Goal
+4. Open the server's Settings.
+5. Under Custom Headers, add:
 
-The goal of this project is to demonstrate how Agentic AI and the Model Context Protocol can be used to build an AI-powered software engineering workflow.
+```text
+Header Name: Authorization
+Header Value: Bearer YOUR_MCP_API_KEY
+```
 
-Instead of simply generating text, the agent understands the user's request, selects an appropriate tool, retrieves external data, performs analysis, and returns an actionable result.
+6. Save the settings and connect.
 
-Author
+7. Open the Tools tab and test:
+   - `summarize_pr`
+   - `review_pr`
+   - `security_review`
 
-Anurag Pratap
+Example tool arguments:
 
-GitHub:
+```json
+{
+  "owner": "Anurag017pratap",
+  "repo": "github-mcp-agent",
+  "pullNumber": 1
+}
+```
 
-https://github.com/Anurag017pratap
+## Deployment
 
+The application is deployed using Render.
 
+**Live Application:**
 
+https://github-mcp-agent-1gv9.onrender.com
 
+**Remote MCP Endpoint:**
+
+https://github-mcp-agent-1gv9.onrender.com/mcp
+
+Deployment configuration:
+
+- Build Command: `npm ci && npm run build`
+- Start Command: `npm start`
+- Environment variables are configured in the Render dashboard.
+
+The remote MCP endpoint is protected using `MCP_API_KEY`.
+
+*Note: Render's free service may spin down after inactivity, so the first request can take longer while the service starts.*
+
+## Security
+
+- Store credentials in environment variables.
+- Never commit `.env` files.
+- Use a GitHub token with only the required repository permissions.
+- Protect remote MCP requests using bearer-token authentication.
+- Avoid exposing API keys in logs, screenshots, or public repositories.
+- Manually validate AI-generated security findings.
+
+## Future Improvements
+
+- GitHub webhook integration
+- Automated Pull Request comments
+- AI-generated code suggestions
+- Multi-agent code review workflows
+- Automated test generation
+- Pull Request quality scoring
+- CI/CD integration
+- Support for additional AI providers
+
+## Project Goal
+
+The goal of this project is to demonstrate how **Agentic AI and the Model Context Protocol (MCP)** can be used to build an AI-powered software engineering workflow.
+
+Instead of simply generating text, the system retrieves real GitHub data, selects appropriate tools, analyzes Pull Requests, and returns actionable AI-generated insights.
+
+## Author
+
+**Anurag Pratap**
+
+GitHub: https://github.com/Anurag017pratap
+
+Project Repository: https://github.com/Anurag017pratap/github-mcp-agent
