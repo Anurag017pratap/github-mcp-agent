@@ -70,10 +70,13 @@ app.get("/test-files", async (req, res) => {
 
         res.json(files);
     } catch (error) {
-        res.status(500).json({
-            error: "Failed to fetch pull request files"
-        });
-    }
+    console.error("GITHUB PR FETCH ERROR:", error);
+
+    res.status(500).json({
+        error: "Failed to fetch pull request",
+        details: error instanceof Error ? error.message : String(error)
+    });
+}
 });
 
 app.get("/test-ai", async (req, res) => {
