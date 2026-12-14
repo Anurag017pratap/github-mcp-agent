@@ -1,3 +1,9 @@
+import { timingSafeEqual } from "node:crypto";
+import { NodeStreamableHTTPServerTransport } from "@modelcontextprotocol/node";
+import { createMcpServer } from "./mcp/createServer.js";
+
+
+
 import express from "express";
 import dotenv from "dotenv";
 import {
@@ -16,6 +22,57 @@ dotenv.config();
 const app = express();
 
 app.use(express.json());
+
+
+app.post("/mcp", async (req, res) => {
+    const expectedKey = process.env.MCP_API_KEY;
+    const authHeader = req.header("authorization") || "";
+    const providedKey = authHeader.startsWith("Bearer ")
+        ? authHeader.slice(7)
+        : "";
+
+    if (!expectedKey) {
+        return res.status(503).json({
+            error: "MCP authentication is not configured"
+        });
+    }
+
+    const expectedBuffer = Buffer.from(expectedKey);
+    const providedBuffer = Buffer.from(providedKey);
+
+    const isValid =
+        providedBuffer.length > 0 &&
+        expectedBuffer.length === providedBuffer.length &&
+        timingSafeEqual(expectedBuffer, providedBuffer);
+
+    if (!isValid) {
+        return res.status(401).json({
+            error: "Unauthorized"
+        });
+    }
+
+    const server = createMcpServer();
+
+    const transport = new NodeStreamableHTTPServerTransport({
+        sessionIdGenerator: undefined
+    });
+
+    try {
+        await server.connect(transport);
+        await transport.handleRequest(req, res, req.body);
+    } catch (error) {
+        console.error("REMOTE MCP ERROR:", error);
+
+        if (!res.headersSent) {
+            res.status(500).json({
+                error: "MCP request failed"
+            });
+        } else {
+            res.destroy();
+        }
+    }
+});
+
 
 app.get("/", (req, res) => {
     res.json({
